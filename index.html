@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>High Roller Heartbreak: Duel the Jack</title>
+<meta name="claude:search" content="A one-boss demo of High Roller Heartbreak, a Sekiro-style posture duel dressed as playing cards. Tap to deflect the Jack of Spades, answer suit-marked perilous attacks, then land a deathblow. Phone-friendly with a Dealer panel for a second couch co-op player.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:wght@700;900&family=Barlow+Condensed:wght@500;700&display=swap">
+<style>
+:root{--felt:#0f3b2e;--deep:#08241c;--ivory:#f3ead3;--red:#c4262e;--ink:#14110f;--brass:#c9a24b;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--felt:#0f3b2e;--deep:#08241c;--ivory:#f3ead3}}
+:root[data-theme="dark"]{--felt:#0f3b2e;--deep:#08241c;--ivory:#f3ead3}
+html,body{height:100%;margin:0;background:var(--deep);color:var(--ivory);font-family:'Barlow Condensed',system-ui,sans-serif;font-size:18px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#app{height:100%;max-width:480px;margin:0 auto;background:var(--felt);display:flex;flex-direction:column;position:relative;overflow:hidden}
+.row{display:flex;align-items:center;justify-content:space-between;padding:8px 14px}
+.dealer{background:var(--deep);gap:8px}
+.dealer b{font-weight:500;opacity:.7}
+.dealer button{flex:1;padding:8px;font:700 16px 'Barlow Condensed',system-ui,sans-serif;background:var(--ivory);color:var(--ink);border:0;border-radius:6px}
+.dealer button:disabled{opacity:.35}
+#boss{text-align:center;padding:6px 0}
+.card{display:inline-block;width:96px;height:132px;background:var(--ivory);color:var(--ink);border-radius:10px;position:relative;font-family:'Bodoni Moda',Georgia,serif;font-weight:900;box-shadow:0 6px 0 var(--deep)}
+.card i{position:absolute;left:9px;top:5px;font-style:normal;font-size:24px;line-height:1}
+.card em{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:64px}
+.card.broken{transform:rotate(-6deg);filter:saturate(.3)}
+.card.hit{animation:hit .25s}
+@keyframes hit{50%{transform:translateX(8px) rotate(3deg)}}
+#bname{font-weight:700;letter-spacing:.04em;margin-top:8px}
+#posture{display:flex;justify-content:center;gap:5px;margin-top:6px;height:22px}
+#posture span{width:14px;height:20px;border-radius:3px;background:repeating-linear-gradient(45deg,var(--red) 0 3px,var(--ivory) 3px 5px)}
+#posture span.off{opacity:.15}
+#arena{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;min-height:0}
+.tgt,.ring{position:absolute;width:110px;height:110px;border-radius:50%;box-sizing:border-box}
+.tgt{border:2px solid var(--ivory);opacity:.5}
+.ring{border:5px solid var(--brass);animation:ring var(--d,800ms) linear forwards}
+@keyframes ring{from{transform:scale(2.6);opacity:.2}to{transform:scale(1);opacity:1}}
+#peril{font:900 120px/1 'Bodoni Moda',Georgia,serif;display:none}
+#msg{position:absolute;bottom:10px;font-weight:700;font-size:22px;text-align:center;padding:0 16px}
+#hp{padding:4px 14px;font-size:26px;color:var(--red);letter-spacing:.1em}
+#hp .lost{opacity:.2}
+#btns{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:8px 14px 14px}
+#btns button{border:0;border-radius:10px;padding:12px 0;background:var(--deep);color:var(--ivory);font:700 17px 'Barlow Condensed',system-ui,sans-serif;border-bottom:4px solid #000}
+#btns button b{display:block;font:900 28px/1.1 'Bodoni Moda',Georgia,serif}
+#btns button:active{transform:translateY(3px);border-bottom-width:1px}
+#btns .big{grid-column:1/-1;background:var(--ivory);color:var(--ink);font-size:26px;padding:18px 0;border-bottom-color:var(--brass)}
+#btns .death{background:var(--red);color:var(--ivory);animation:pulse .5s infinite alternate}
+@keyframes pulse{to{transform:scale(1.03)}}
+#over{position:absolute;inset:0;background:rgba(8,36,28,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px;gap:14px}
+#over h1{font:900 40px/1.05 'Bodoni Moda',Georgia,serif;margin:0}
+#over p{margin:0;max-width:30ch;line-height:1.3}
+#over button{padding:14px 38px;border:0;border-radius:10px;background:var(--brass);color:var(--ink);font:700 22px 'Barlow Condensed',system-ui,sans-serif}
+.red{color:var(--red)}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="row dealer"><b>Dealer (P2)</b><button id="heal">Heal</button><button id="stun">Stun</button></div>
+  <div id="boss"><div class="card" id="bc"><i>J<br>♠</i><em>♠</em></div><div id="bname">The Jack of Spades</div><div id="posture"></div></div>
+  <div id="arena"><div class="tgt"></div><div id="ringbox"></div><div id="peril"></div><div id="msg"></div></div>
+  <div id="hp"></div>
+  <div id="btns">
+    <button class="big" id="deflect">Deflect</button>
+    <button data-a="♠"><b>♠</b>Dodge</button>
+    <button data-a="♥"><b class="red">♥</b>Jump</button>
+    <button data-a="♦"><b class="red">♦</b>Counter</button>
+    <button data-a="♣"><b>♣</b>Back off</button>
+  </div>
+  <div id="over"><h1>High Roller Heartbreak</h1><p>Deflect when the ring closes. When a suit flashes, tap that suit’s move. Empty the Jack’s posture, then land the deathblow. Player 2 plays the Dealer.</p><button id="go">Start duel</button></div>
+</div>
+<script>
+const $=id=>document.getElementById(id), now=()=>performance.now();
+const SUITS=['♠','♥','♦','♣'];
+let S;
+function reset(){
+  S={hp:3,phase:1,max:5,posture:5,broken:false,over:false,lock:0,stun:0,atk:null,timer:null,cd:{heal:0,stun:0}};
+  $('over').style.display='none';render();say('The Jack draws.');next(1200);
+}
+function say(t){$('msg').textContent=t}
+function render(){
+  $('hp').innerHTML=[0,1,2].map(i=>`<span class="${i<S.hp?'':'lost'}">♥</span>`).join('');
+  $('posture').innerHTML=Array.from({length:S.max},(_,i)=>`<span class="${i<S.posture?'':'off'}"></span>`).join('');
+  $('bc').className='card'+(S.broken?' broken':'');
+  const d=$('deflect');
+  if(S.broken){d.textContent='Deathblow';d.className='big death'}else{d.textContent='Deflect';d.className='big'}
+}
+function next(extra){
+  clearTimeout(S.timer);
+  const base=S.phase==1?1000:700;
+  S.timer=setTimeout(attack,extra||base+Math.random()*600);
+}
+function attack(){
+  if(S.over||S.broken)return;
+  if(now()<S.stun){S.timer=setTimeout(attack,S.stun-now()+100);return}
+  const per=Math.random()<(S.phase==1?.35:.5);
+  const wind=per?(S.phase==1?1200:950):(S.phase==1?850:620);
+  const a={per,suit:SUITS[Math.floor(Math.random()*4)],t0:now(),hit:now()+wind,done:false};
+  S.atk=a;
+  if(per){
+    const p=$('peril');p.textContent=a.suit;p.style.color=(a.suit=='♥'||a.suit=='♦')?'var(--red)':'var(--ivory)';p.style.display='block';
+    say(a.suit=='♣'?'Unblockable! Back off.':'Perilous!');
+  }else{
+    $('ringbox').innerHTML=`<div class="ring" style="--d:${wind}ms"></div>`;say('');
+  }
+  S.timer=setTimeout(()=>{if(!a.done)hurt(a)},wind+110);
+}
+function clearTel(){$('peril').style.display='none';$('ringbox').innerHTML=''}
+function hurt(a){
+  if(a)a.done=true;clearTimeout(S.timer);clearTel();S.atk=null;
+  S.hp--;S.lock=0;render();say('You’re hit.');
+  document.getElementById('app').animate([{transform:'translateX(-8px)'},{transform:'none'}],150);
+  if(S.hp<=0){end(false);return}
+  next(1100);
+}
+function good(a,dmg,txt){
+  a.done=true;clearTimeout(S.timer);clearTel();S.atk=null;
+  S.posture=Math.max(0,S.posture-dmg);
+  $('bc').classList.add('hit');setTimeout(()=>$('bc').classList.remove('hit'),260);
+  say(txt);
+  if(S.posture==0){
+    S.broken=true;render();say('Posture broken! Deathblow!');
+    S.timer=setTimeout(()=>{S.broken=false;S.posture=3;render();say('The Jack recovers.');next(1000)},3000);
+  }else{render();next()}
+}
+function miss(){S.lock=now()+450;say('Too early.')}
+$('deflect').onclick=()=>{
+  if(S.over)return;
+  if(S.broken){
+    clearTimeout(S.timer);S.broken=false;
+    if(S.phase==1){S.phase=2;S.max=6;S.posture=6;S.hp=Math.min(3,S.hp+1);render();say('Phase two. He’s faster.');next(1600)}
+    else{S.posture=0;render();end(true)}
+    return;
+  }
+  if(now()<S.lock)return;
+  const a=S.atk;
+  if(a&&!a.done&&!a.per&&now()>=a.hit-300&&now()<=a.hit+110){good(a,1,'Deflected!');return}
+  if(a&&a.per){S.lock=now()+450;say('Can’t deflect that.');return}
+  miss();
+};
+document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{
+  if(S.over||S.broken)return;
+  const a=S.atk;
+  if(!a||a.done||!a.per){miss();return}
+  if(now()-a.t0<120)return;
+  if(b.dataset.a==a.suit)good(a,a.suit=='♦'?2:1,a.suit=='♦'?'Counter! Big posture hit.':'Clean.');
+  else hurt(a);
+});
+function cool(k,btn,secs,fn){
+  $(btn).onclick=()=>{if(S.over||now()<S.cd[k])return;S.cd[k]=now()+secs*1000;fn()};
+}
+cool('heal','heal',20,()=>{S.hp=Math.min(3,S.hp+1);render();say('Dealer: heal.')});
+cool('stun','stun',15,()=>{S.stun=now()+2500;say('Dealer: stun!')});
+setInterval(()=>{
+  if(!S)return;
+  for(const k of['heal','stun']){const r=Math.ceil((S.cd[k]-now())/1000);const b=$(k);b.disabled=r>0;b.textContent=(k=='heal'?'Heal':'Stun')+(r>0?' '+r:'')}
+},250);
+function end(win){
+  S.over=true;clearTimeout(S.timer);clearTel();
+  const o=$('over');o.style.display='flex';
+  o.querySelector('h1').textContent=win?'The Jack falls.':'Busted.';
+  o.querySelector('p').textContent=win?'Posture broken, deathblow landed. Want it harder? That’s the next boss.':'Watch the ring, not the Jack.';
+  $('go').textContent=win?'Duel again':'Try again';
+}
+S={hp:3,max:5,posture:5,cd:{heal:0,stun:0},over:true};render();
+$('go').onclick=reset;
+</script>
+</body>
+</html>
